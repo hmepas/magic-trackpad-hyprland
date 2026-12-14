@@ -1,9 +1,10 @@
 # magic-trackpad-hyprland
 
-macOS pointer acceleration for the Apple Magic Trackpad on Arch Linux + Hyprland.
+A ready-made macOS-like Apple Magic Trackpad setup for Arch Linux + Hyprland:
+pointer acceleration, scrolling, clicks and the 3-finger workspace swipe in one file.
 
-The curve is not tuned by feel: it is rebuilt from the coefficients macOS itself
-uses (`IOHIDParametricAcceleration`, acceleration index 1.0, read with
+The pointer curve is not tuned by feel: it is rebuilt from the coefficients macOS
+itself uses (`IOHIDParametricAcceleration`, acceleration index 1.0, read with
 `hidutil dump services` on a Mac) and fed to libinput as a `custom` acceleration
 profile. The goal is that the trackpad feels the same after moving it from the
 Mac to the Linux box.
@@ -16,6 +17,35 @@ Tested with Hyprland 0.57.2 (Lua config), libinput 1.32.0, kernel driver
 [`magic-trackpad.lua`](magic-trackpad.lua):
 
 ```lua
+hl.config({
+    input = {
+        -- Touchpad-only settings (do not affect mice; apply over both BT and USB-C).
+        touchpad = {
+            natural_scroll          = true,  -- macOS-like scroll direction (touchpad only)
+            scroll_factor           = 0.5,   -- tame Magic Trackpad's fast Linux two-finger scroll
+            clickfinger_behavior    = true,  -- physical press: 1f=LMB, 2f=RMB, 3f=MMB (macOS-style)
+            tap_to_click            = true,  -- Hyprland default: true
+            tap_and_drag            = true,  -- Hyprland default: true
+            drag_lock               = 0,     -- Hyprland default: 0 (off)
+            drag_3fg                = 0,     -- Hyprland default: 0 (off; 3-finger swipe switches workspaces)
+            disable_while_typing    = false, -- external desktop trackpad: don't pause on key presses / modifiers
+            middle_button_emulation = false, -- Hyprland default: false (3-finger clickfinger handles MMB)
+        },
+
+        -- Must stay false so the per-device custom `accel_profile` works on the Magic Trackpad.
+        force_no_accel = false,
+    },
+
+    -- Short, macOS-like 3-finger workspace swipe.
+    gestures = {
+        workspace_swipe_distance           = 120,  -- default: 300
+        workspace_swipe_cancel_ratio       = 0.25, -- default: 0.5
+        workspace_swipe_min_speed_to_force = 15,   -- default: 30
+        workspace_swipe_invert             = true, -- default: true
+        workspace_swipe_direction_lock     = true, -- default: true
+    },
+})
+
 -- Apple Magic Trackpad (Bluetooth uses the first name; USB-C exposes both interfaces).
 -- Match the pointer feel of a MacBook's built-in trackpad on the same display.
 -- IOHIDParametricAcceleration, index 1.0, coefficients from `hidutil dump services`.
@@ -50,6 +80,8 @@ for _, name in ipairs({ "apple-inc.-magic-trackpad", "apple-inc.-magic-trackpad-
         sensitivity   = 0,
     })
 end
+
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 ```
 
 ## Install
@@ -63,13 +95,15 @@ end
    bluetoothctl connect <MAC>
    ```
 
-2. Check the device name Hyprland sees; edit the names in the snippet if yours differ:
+2. Check the device name Hyprland sees; edit the names in the file if yours differ:
 
    ```sh
    hyprctl devices | grep -i trackpad
    ```
 
-3. Copy the file and load it from `hyprland.lua` (or just paste its contents there):
+3. Copy the file and load it at the end of `hyprland.lua` (or just paste its
+   contents there). It only sets the keys listed above; the rest of your
+   `input` section is left alone.
 
    ```sh
    cp magic-trackpad.lua ~/.config/hypr/
@@ -79,10 +113,7 @@ end
    dofile(os.getenv("HOME") .. "/.config/hypr/magic-trackpad.lua")
    ```
 
-4. In your `input` section keep `force_no_accel = false`, otherwise the per-device
-   profile is ignored.
-
-5. Set `display_ratio` for your setup (see below), then:
+4. Set `display_ratio` for your setup (see below), then:
 
    ```sh
    Hyprland --verify-config && hyprctl reload
@@ -96,36 +127,6 @@ end
 - `a`, `b`, `c`, `t` — the macOS curve for acceleration index 1.0. For another
   tracking speed take the matching entry from `hidutil dump services` on the Mac.
 - `interval_ms` — median report interval measured over Bluetooth on my machine.
-
-## Optional: the rest of my touchpad settings
-
-Merge into the existing `input` / `gestures` sections of `hyprland.lua`:
-
-```lua
-hl.config({
-    input = {
-        touchpad = {
-            natural_scroll          = true,  -- macOS-like scroll direction
-            scroll_factor           = 0.5,   -- tame Magic Trackpad's fast Linux two-finger scroll
-            clickfinger_behavior    = true,  -- physical press: 1f=LMB, 2f=RMB, 3f=MMB (macOS-style)
-            tap_to_click            = true,
-            tap_and_drag            = true,
-            disable_while_typing    = false, -- external desktop trackpad: don't pause on key presses
-            middle_button_emulation = false,
-        },
-        force_no_accel = false,
-    },
-
-    -- Short, macOS-like 3-finger workspace swipe.
-    gestures = {
-        workspace_swipe_distance           = 120,
-        workspace_swipe_cancel_ratio       = 0.25,
-        workspace_swipe_min_speed_to_force = 15,
-    },
-})
-
-hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
-```
 
 ## Known limits
 

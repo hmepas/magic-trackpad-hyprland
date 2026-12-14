@@ -1,3 +1,32 @@
+hl.config({
+    input = {
+        -- Touchpad-only settings (do not affect mice; apply over both BT and USB-C).
+        touchpad = {
+            natural_scroll          = true,  -- macOS-like scroll direction (touchpad only)
+            scroll_factor           = 0.5,   -- tame Magic Trackpad's fast Linux two-finger scroll
+            clickfinger_behavior    = true,  -- physical press: 1f=LMB, 2f=RMB, 3f=MMB (macOS-style)
+            tap_to_click            = true,  -- Hyprland default: true
+            tap_and_drag            = true,  -- Hyprland default: true
+            drag_lock               = 0,     -- Hyprland default: 0 (off)
+            drag_3fg                = 0,     -- Hyprland default: 0 (off; 3-finger swipe switches workspaces)
+            disable_while_typing    = false, -- external desktop trackpad: don't pause on key presses / modifiers
+            middle_button_emulation = false, -- Hyprland default: false (3-finger clickfinger handles MMB)
+        },
+
+        -- Must stay false so the per-device custom `accel_profile` works on the Magic Trackpad.
+        force_no_accel = false,
+    },
+
+    -- Short, macOS-like 3-finger workspace swipe.
+    gestures = {
+        workspace_swipe_distance           = 120,  -- default: 300
+        workspace_swipe_cancel_ratio       = 0.25, -- default: 0.5
+        workspace_swipe_min_speed_to_force = 15,   -- default: 30
+        workspace_swipe_invert             = true, -- default: true
+        workspace_swipe_direction_lock     = true, -- default: true
+    },
+})
+
 -- Apple Magic Trackpad (Bluetooth uses the first name; USB-C exposes both interfaces).
 -- Match the pointer feel of a MacBook's built-in trackpad on the same display.
 -- IOHIDParametricAcceleration, index 1.0, coefficients from `hidutil dump services`.
@@ -32,3 +61,5 @@ for _, name in ipairs({ "apple-inc.-magic-trackpad", "apple-inc.-magic-trackpad-
         sensitivity   = 0,
     })
 end
+
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
